@@ -1,5 +1,6 @@
 import { VoiceOrb } from "./js/orb.js";
 import { mountAssistant } from "./js/assistant.js";
+import { toPcmWav16k } from "./js/audio.js";
 
 let sessionId = null;
 let mediaRecorder = null;
@@ -19,17 +20,55 @@ let pointerPressedAt = 0;
 let pointerStartedRecording = false;
 let playbackAudio = null;
 let spaceStarted = false;
+let recordingTimer = null;
+let recordingActive = false;
+let requestInFlight = false;
+let config = { officerPhone: null, officerPhoneNeedsVerification: true };
 
 const micOrb = new VoiceOrb(document.querySelector("#micOrb"));
 const conversation = document.querySelector("#conversation");
 const textInput = document.querySelector("#textInput");
+const languageSelector = document.querySelector("#languageSelector");
+
+function setSessionControls(enabled) {
+  for (const selector of ["#micOrb", "#textInput", "#sendText", "#listenReport", "#confirmButton", "#assistantFloat"]) {
+    const control = document.querySelector(selector);
+    if (control) control.disabled = !enabled;
+  }
+}
 
 async function startSession() {
-  const response = await fetch("/api/session/start", { method:"POST" });
-  const data = await response.json();
-  sessionId = data.sessionId;
-  lastReport = data.report;
-  renderReport(data.report);
+  sessionId = null;
+  setSessionControls(false);
+  try {
+    const configResponse = await fetch("/api/config");
+    if (!configResponse.ok) throw new Error();
+    config = await configResponse.json();
+    const accessGate = document.querySelector("#accessGate");
+    if (config.accessCodeRequired && !config.authenticated) {
+      accessGate.hidden = false;
+      document.querySelector("#sessionError").hidden = true;
+      return;
+    }
+
+    accessGate.hidden = true;
+    const sessionResponse = await fetch("/api/session/start", { method:"POST" });
+    if (sessionResponse.status === 401) {
+      accessGate.hidden = false;
+      return;
+    }
+    if (!sessionResponse.ok) throw new Error();
+    const data = await sessionResponse.json();
+    if (!data.sessionId || !data.report) throw new Error();
+    sessionId = data.sessionId;
+    lastReport = data.report;
+    renderReport(data.report);
+    document.querySelector("#sessionError").hidden = true;
+    setSessionControls(true);
+  } catch {
+    document.querySelector("#sessionError").hidden = false;
+    toast("Could not connect to the report service. Retry when it is available.");
+  }
 }
 
 function toast(message) {
@@ -73,11 +112,13 @@ function renderReport(report) {
   grid.innerHTML = fields.map(([key,label,value]) => {
     const lowConfidence = report.field_confidence?.[key] != null && report.field_confidence[key] < 0.7;
     const numberField = key === "area_affected" || key === "since_when";
-    const confirm = lowConfidence || (numberField && value);
+    const confirmed = report.field_confirmations?.[key] === true;
+    const confirm = Boolean(value && !confirmed && (lowConfidence || numberField || report.growth_stage_inferred && key === "growth_stage"));
     return `<button class="field-card ${value ? "filled" : ""} ${confirm ? "confirm" : ""}" type="button" data-field="${key}" aria-label="${escapeHtml(label)}: ${value ? escapeHtml(value) : "not provided"}">
       <label>${escapeHtml(label)}</label>
       <span class="field-value">${value ? escapeHtml(value) : "Not provided yet"}</span>
       <span class="field-state">${value ? (confirm ? "Amber · Please confirm" : "✓ Confirmed") : "○ Voice prompt needed"}</span>
+      ${confirm ? `<span class="confirm-action" data-confirm-field="${key}">✓ Confirm this value</span>` : ""}
     </button>`;
   }).join("");
 
@@ -88,13 +129,49 @@ function renderReport(report) {
   document.querySelector("#escalation").classList.toggle("show", Boolean(report.escalate));
 
   grid.querySelectorAll(".field-card").forEach((card) => {
-    card.addEventListener("click", () => {
+    card.addEventListener("click", async (event) => {
+      const confirmField = event.target.closest("[data-confirm-field]");
+      if (confirmField) {
+        event.stopPropagation();
+        try {
+          const response = await fetch("/api/confirm-field", {
+            method:"POST",
+            headers:{ "Content-Type":"application/json" },
+            body:JSON.stringify({ sessionId, field:confirmField.dataset.confirmField })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error();
+          lastReport = data.report;
+          renderReport(data.report);
+          toast("Field confirmed");
+        } catch {
+          toast("Could not confirm that field. Please try again.");
+        }
+        return;
+      }
       correctionField = card.dataset.field;
       textInput.value = "";
       textInput.placeholder = `Type a correction for ${card.querySelector("label").textContent}…`;
       textInput.focus();
       addBubble("agent", `You can correct ${card.querySelector("label").textContent} by voice or typing.`, "Correction");
       toast(`Correction mode: ${card.querySelector("label").textContent}`);
+    });
+  });
+  renderSuggestions(report);
+}
+
+function renderSuggestions(report) {
+  const missing = [];
+  if (!report.area_affected) missing.push(["Area missing? Try saying: do acre or one bigha.", "do acre"]);
+  if (!report.growth_stage && !report.sowing_age_days) missing.push(["Tell me when you sowed, for example: 40 din pehle.", "40 din pehle boya"]);
+  if (!report.symptom) missing.push(["Describe leaf color, plant location, and how many plants are affected.", "patte peele hain poore khet mein"]);
+  if (!report.since_when) missing.push(["Say how long, for example: teen hafte se.", "teen hafte se"]);
+  const host = document.querySelector("#contextSuggestions");
+  host.innerHTML = missing.map(([label, text]) => `<button class="chip" type="button" data-suggestion="${escapeHtml(text)}">${escapeHtml(label)}</button>`).join("");
+  host.querySelectorAll("[data-suggestion]").forEach((button) => {
+    button.addEventListener("click", () => {
+      textInput.value = button.dataset.suggestion;
+      textInput.focus();
     });
   });
 }
@@ -113,25 +190,47 @@ async function prepareMic() {
   analyser.fftSize = 256;
   source.connect(filter);
   filter.connect(analyser);
-  monitorLevel();
 }
 
 function monitorLevel() {
+  if (!recordingActive || !analyser || meterFrame !== null) return;
   const values = new Uint8Array(analyser.frequencyBinCount);
   const tick = () => {
+    if (!recordingActive) {
+      meterFrame = null;
+      return;
+    }
     analyser.getByteFrequencyData(values);
     const rms = values.reduce((sum, value) => sum + value * value, 0) / values.length;
     const level = Math.min(100, Math.sqrt(rms) * 1.8);
     document.querySelector("#meterFill").style.width = `${level}%`;
     micOrb.setLevel(level);
-    const noisy = level < 8;
-    document.querySelector("#noiseWarning").textContent = noisy ? "I may not hear clearly. Move closer or reduce outdoor noise." : "";
+    document.querySelector("#noiseWarning").textContent = level < 8 ? "Audio signal is low. Move closer to the phone or speak louder." : "";
     meterFrame = requestAnimationFrame(tick);
   };
   tick();
 }
 
+function stopMonitoring() {
+  recordingActive = false;
+  if (meterFrame !== null) cancelAnimationFrame(meterFrame);
+  meterFrame = null;
+  document.querySelector("#meterFill").style.width = "0%";
+  document.querySelector("#noiseWarning").textContent = "";
+  micOrb.setLevel(0);
+}
+
+function recorderType() {
+  const candidates = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || "";
+}
+
 async function beginRecording() {
+  if (!sessionId) {
+    toast("A report session is not ready yet. Please retry the connection.");
+    return;
+  }
+  if (requestInFlight) return;
   if (recordingStartPromise || mediaRecorder?.state === "recording") return recordingStartPromise;
   stopAfterMicPermission = false;
   recordingStartPromise = (async () => {
@@ -139,10 +238,14 @@ async function beginRecording() {
     await prepareMic();
     if (stopAfterMicPermission) return;
     chunks = [];
-    mediaRecorder = new MediaRecorder(stream, { mimeType:MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : undefined });
+    const mimeType = recorderType();
+    mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     mediaRecorder.ondataavailable = (event) => event.data.size && chunks.push(event.data);
     mediaRecorder.onstop = sendRecording;
     mediaRecorder.start();
+    recordingActive = true;
+    monitorLevel();
+    recordingTimer = window.setTimeout(endRecording, 25_000);
     micOrb.setState("listening");
     addBubble("agent", "Listening to your field description…", "Listening");
     if (navigator.vibrate) navigator.vibrate(18);
@@ -164,6 +267,9 @@ async function beginRecording() {
 
 function endRecording() {
   if (mediaRecorder?.state === "recording") {
+    if (recordingTimer !== null) window.clearTimeout(recordingTimer);
+    recordingTimer = null;
+    stopMonitoring();
     mediaRecorder.stop();
     micOrb.setState("thinking");
   } else if (recordingStartPromise) {
@@ -172,28 +278,59 @@ function endRecording() {
 }
 
 async function sendRecording() {
-  const blob = new Blob(chunks, { type:mediaRecorder?.mimeType || "audio/webm" });
-  if (blob.size < 100) {
+  stopMonitoring();
+  const captured = new Blob(chunks, { type:mediaRecorder?.mimeType || "audio/mp4" });
+  if (captured.size < 100) {
     shortTranscriptCount++;
     micOrb.setState("error");
     toast("I couldn't hear you. Move the phone closer and try again.");
     return;
   }
-  const form = new FormData();
-  form.append("sessionId", sessionId);
-  form.append("audio", blob, "clip.webm");
-  await processRequest(fetch("/api/process", { method:"POST", body:form }));
+  try {
+    const blob = await toPcmWav16k(captured, audioContext);
+    const form = new FormData();
+    form.append("sessionId", sessionId);
+    form.append("languageCode", languageSelector.value);
+    if (correctionField) form.append("correctionField", correctionField);
+    form.append("audio", blob, "clip.wav");
+    await processRequest(() => fetch("/api/process", { method:"POST", body:form }));
+  } catch {
+    micOrb.setState("error");
+    toast("This browser couldn't convert the recording. Please type the report or try another browser.");
+  }
 }
 
 async function processRequest(promise) {
+  if (!sessionId) {
+    toast("A report session is not ready yet. Please retry the connection.");
+    return false;
+  }
+  if (requestInFlight) {
+    toast("One report update is still processing. Please wait a moment.");
+    return false;
+  }
+  requestInFlight = true;
+  orbButton.disabled = true;
   try {
-    const response = await promise;
+    const response = await promise();
     const data = await response.json();
-    if (!response.ok) throw new Error("Unable to process this turn");
+    if (!response.ok) {
+      if (response.status === 429) throw new Error("rate limit");
+      if (response.status >= 500) throw new Error("voice service");
+      throw new Error("recording");
+    }
     updateFromResponse(data);
-  } catch {
+    return true;
+  } catch (error) {
     micOrb.setState("error");
-    toast("The connection is slow. Please try once more.");
+    if (error.message.includes("rate limit")) toast("Speech recognition is busy. Please wait a few seconds and try again.");
+    else if (error.message.includes("voice service")) toast("The voice service could not process this update. Try again or enter it as text.");
+    else if (error instanceof TypeError) toast("Couldn't connect to the report service. Check your connection and try again.");
+    else toast("This recording or report could not be processed. Please check it and try again.");
+    return false;
+  } finally {
+    requestInFlight = false;
+    orbButton.disabled = false;
   }
 }
 
@@ -205,7 +342,9 @@ function updateFromResponse(data) {
     shortTranscriptCount++;
   }
   detectedLanguage = data.languageCode || detectedLanguage;
-  document.querySelector("#languageBadge").textContent = `Voice: ${languageName(detectedLanguage)}`;
+  correctionField = null;
+  textInput.placeholder = "Type instead…";
+  if (languageSelector.value === "auto") document.querySelector("#languageBadge").textContent = `Voice: ${languageName(detectedLanguage)}`;
   lastReport = data.report;
   renderReport(data.report);
   addBubble("agent", data.reply, data.state === "ESCALATE_MESSAGE" ? "Escalation" : data.state);
@@ -237,19 +376,23 @@ async function speak(text, languageCode) {
 }
 
 async function sendText() {
+  if (!sessionId) {
+    toast("A report session is not ready yet. Please retry the connection.");
+    return;
+  }
   const transcript = textInput.value.trim();
   if (!transcript) return;
   micOrb.setState("thinking");
-  const languageCode = detectedLanguage;
-  await processRequest(fetch("/api/process-text", {
+  const languageCode = languageSelector.value === "auto" ? detectedLanguage : languageSelector.value;
+  const processed = await processRequest(() => fetch("/api/process-text", {
     method:"POST",
     headers:{ "Content-Type":"application/json" },
     body:JSON.stringify({ sessionId, transcript, languageCode, correctionField })
   }));
-  correctionField = null;
-  textInput.value = "";
-  textInput.placeholder = "Type instead…";
-  document.querySelector("#welcome").style.display = "none";
+  if (processed) {
+    textInput.value = "";
+    document.querySelector("#welcome").style.display = "none";
+  }
 }
 
 const orbButton = document.querySelector("#micOrb");
@@ -323,12 +466,29 @@ document.querySelector("#themeButton").addEventListener("click", () => {
 const savedTheme = localStorage.getItem("fv-theme");
 if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 
-document.querySelector("#settingsButton").addEventListener("click", () => toast("Text size and sound controls are ready for the next demo pass."));
+const textSizes = [16, 18, 20];
+let textSizeIndex = Math.max(0, textSizes.indexOf(Number(localStorage.getItem("fv-text-size"))));
+document.documentElement.style.fontSize = `${textSizes[textSizeIndex]}px`;
+document.querySelector("#settingsButton").addEventListener("click", () => {
+  textSizeIndex = (textSizeIndex + 1) % textSizes.length;
+  document.documentElement.style.fontSize = `${textSizes[textSizeIndex]}px`;
+  localStorage.setItem("fv-text-size", String(textSizes[textSizeIndex]));
+  toast(`Text size: ${textSizes[textSizeIndex]}px`);
+});
 
-document.querySelector("#languageChip").addEventListener("click", () => toast("Tap text fields, or choose language through the assistant."));
+languageSelector.addEventListener("change", () => {
+  document.querySelector("#languageBadge").textContent = languageSelector.value === "auto"
+    ? `Voice: ${languageName(detectedLanguage)}`
+    : `Voice: ${languageName(languageSelector.value)}`;
+});
 
 document.querySelector("#contactOfficerButton").addEventListener("click", () => {
-  toast("Synthetic placeholder: verify the local agriculture officer number before public use.");
+  const phone = String(config.officerPhone || "").replace(/[^\d+]/g, "");
+  if (!phone || !/^\+?\d{7,15}$/.test(phone)) {
+    toast("Officer contact details are not configured yet.");
+    return;
+  }
+  location.href = `tel:${phone}`;
 });
 
 document.querySelector("#newReportButton").addEventListener("click", () => location.reload());
@@ -369,7 +529,6 @@ document.querySelector("#listenReport").addEventListener("click", async () => {
   speak(data.text, data.languageCode);
 });
 
-startSession();
 // Let the assistant sparkle button be moved anywhere on screen without blocking form controls.
 function setupDraggableAssistant() {
   const button = document.querySelector("#assistantFloat");
@@ -451,3 +610,34 @@ mountAssistant({
   getSessionId: () => sessionId,
   getLanguage: () => detectedLanguage
 });
+setSessionControls(false);
+
+document.querySelector("#accessForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submitButton = event.currentTarget.querySelector("button[type=submit]");
+  const accessError = document.querySelector("#accessError");
+  submitButton.disabled = true;
+  accessError.textContent = "";
+  try {
+    const response = await fetch("/api/auth/login", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify({ code:document.querySelector("#accessCodeInput").value })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      accessError.textContent = data.error || "Access was denied.";
+      return;
+    }
+    document.querySelector("#accessCodeInput").value = "";
+    document.querySelector("#accessGate").hidden = true;
+    await startSession();
+  } catch {
+    accessError.textContent = "Could not reach the server. Please try again.";
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+document.querySelector("#retrySessionButton").addEventListener("click", startSession);
+startSession();

@@ -2,6 +2,7 @@ export class VoiceOrb {
   constructor(button) {
     this.button = button;
     this.ripples = [...document.querySelectorAll(".mic-ripple")];
+    this.setState("idle");
   }
 
   setState(state) {
@@ -10,8 +11,8 @@ export class VoiceOrb {
     const label = this.button.querySelector(".mic-label");
     const hint = this.button.querySelector(".mic-hint");
     const labels = {
-      idle: ["Hold to talk", "tap to interrupt"],
-      listening: ["Listening", "release when finished"],
+      idle: ["Tap to talk", "tap again to stop"],
+      listening: ["Listening", "tap again to stop"],
       thinking: ["Understanding", "please wait"],
       speaking: ["Speaking", "tap to interrupt"],
       error: ["Try again", "move closer"]

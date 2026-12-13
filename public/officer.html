@@ -22,11 +22,12 @@
     </table>
   </main>
   <script>
-    fetch("/api/clusters").then(r => r.json()).then(rows => {
+    function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[char]));}
+    fetch("/api/clusters").then(r => {if(!r.ok)throw new Error();return r.json();}).then(rows => {
       document.querySelector("#rows").innerHTML = rows.map(row =>
-        `<tr><td>${row.village}</td><td>${row.category}</td><td>${row.count}</td><td class="${row.alert ? "alert" : ""}">${row.alert ? "CLUSTER ALERT" : "Monitoring"}</td></tr>`
+        `<tr><td>${escapeHtml(row.village)}</td><td>${escapeHtml(row.category)}</td><td>${escapeHtml(row.count)}</td><td class="${row.alert ? "alert" : ""}">${row.alert ? "CLUSTER ALERT" : "Monitoring"}</td></tr>`
       ).join("") || `<tr><td colspan="4">No recent flagged reports.</td></tr>`;
-    });
+    }).catch(() => {document.querySelector("#rows").textContent="Cluster information is unavailable right now.";});
   </script>
 </body>
 </html>

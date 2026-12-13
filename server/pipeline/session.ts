@@ -1,6 +1,7 @@
 import { extractReport, classifyEscalation } from "../gnani/llm.ts";
-import { normalizeArea, normalizeDuration } from "./normalize.ts";
+import { extractAreaFromText, extractDurationFromText, normalizeArea, normalizeDuration } from "./normalize.ts";
 import { normalizeLanguageCode } from "./readback.ts";
+import cropStages from "../../data/crop_stages.json" with { type: "json" };
 
 export type Report = any;
 export const sessions = new Map<string, Report>();
@@ -8,7 +9,7 @@ export const sessions = new Map<string, Report>();
 export function newReport(sessionId: string): Report {
   const now = new Date();
   const report = {
-    report_id: `FV-${now.toISOString().slice(0, 10).replaceAll("-", "")}-${sessionId.slice(-4).toUpperCase()}`,
+    report_id: `FV-${now.toISOString().slice(0, 10).replaceAll("-", "")}-${sessionId.replaceAll("-", "").toUpperCase()}`,
     created_at: now.toISOString(),
     language: "hi",
     farmer: { name: null, village: null, district: null },
@@ -24,6 +25,9 @@ export function newReport(sessionId: string): Report {
     escalation_reasons: [],
     escalation_layers: [],
     field_confidence: {},
+    field_confirmations: {},
+    sowing_age_days: null,
+    growth_stage_inferred: false,
     transcript: "",
     audio_clip_ref: null
   };
@@ -31,42 +35,100 @@ export function newReport(sessionId: string): Report {
   return report;
 }
 
-function mergeMentioned(report: Report, extracted: any) {
-  for (const key of ["crop", "sowing_date", "sowing_date_text", "growth_stage", "symptom", "symptom_category", "language"]) {
+export function mergeMentioned(report: Report, extracted: any, correctionField?: string) {
+  const fieldMap: Record<string, string[]> = {
+    crop: ["crop"],
+    sowing_date: ["sowing_date", "sowing_date_text"],
+    growth_stage: ["growth_stage"],
+    symptom: ["symptom", "symptom_category"],
+    area_affected: ["area_affected"],
+    since_when: ["since_when"]
+  };
+  const keys = correctionField ? (fieldMap[correctionField] || []) : ["crop", "sowing_date", "sowing_date_text", "growth_stage", "symptom", "symptom_category", "language"];
+  for (const key of keys) {
+    if (key === "area_affected" || key === "since_when") continue;
     if (extracted?.[key] !== undefined && extracted[key] !== null) report[key] = extracted[key];
   }
-  if (extracted?.farmer && typeof extracted.farmer === "object") {
+  if (!correctionField && extracted?.farmer && typeof extracted.farmer === "object") {
     report.farmer = { ...report.farmer, ...Object.fromEntries(Object.entries(extracted.farmer).filter(([, v]) => v !== null)) };
   }
-  if (extracted?.area_affected?.raw) report.area_affected = normalizeArea(extracted.area_affected.raw) || extracted.area_affected;
-  if (extracted?.since_when?.raw) report.since_when = normalizeDuration(extracted.since_when.raw) || extracted.since_when;
-  if (extracted?.field_confidence) report.field_confidence = { ...report.field_confidence, ...extracted.field_confidence };
+  if ((!correctionField || correctionField === "area_affected") && extracted?.area_affected?.raw) {
+    const area = normalizeArea(extracted.area_affected.raw);
+    if (area) {
+      report.area_affected = area;
+      report.field_confirmations.area_affected = false;
+    }
+  }
+  if ((!correctionField || correctionField === "since_when") && extracted?.since_when?.raw) {
+    const duration = normalizeDuration(extracted.since_when.raw);
+    if (duration) {
+      report.since_when = duration;
+      report.field_confirmations.since_when = false;
+    }
+  }
+  if (!correctionField && extracted?.field_confidence) report.field_confidence = { ...report.field_confidence, ...extracted.field_confidence };
 }
 
-export function deterministicExtraction(transcript: string, report: Report) {
+function shouldUpdate(field: string, correctionField?: string) {
+  return !correctionField || correctionField === field;
+}
+
+function inferGrowthStage(report: Report) {
+  const stages = (cropStages as Record<string, Array<{ days: number; stage: string }>>)[String(report.crop || "").toLowerCase()];
+  if (report.growth_stage || report.sowing_age_days == null || !stages?.length) return;
+  const stage = [...stages].sort((a, b) => a.days - b.days).filter((item) => item.days <= report.sowing_age_days).pop();
+  if (stage) {
+    report.growth_stage = stage.stage;
+    report.growth_stage_inferred = true;
+  }
+}
+
+export function deterministicExtraction(transcript: string, report: Report, correctionField?: string) {
   const t = transcript.toLowerCase();
-  if (/wheat|gehun|गेहूं|गेहूँ/.test(t)) report.crop = "wheat";
-  if (/rice|dhan|धान/.test(t)) report.crop = "rice";
-  if (/cotton|kapas|कपास/.test(t)) report.crop = "cotton";
+  if (shouldUpdate("crop", correctionField)) {
+    if (/\bwheat\b|\bgehun\b|गेहूं|गेहूँ|గోధుమ|கோதுமை|ಗೋಧಿ|ഗോതമ്പ്|গম|ઘઉં|गहू|ਕਣਕ/.test(t)) report.crop = "wheat";
+    if (/\brice\b|\bdhan\b|धान|ধান|ચોખા|ಅಕ್ಕಿ|അരി|तांदूळ|ਚੌਲ|அரிசி|వరి|బియ్యం/.test(t)) report.crop = "rice";
+    if (/\bcotton\b|\bkapas\b|कपास|তুলা|કપાસ|ಹತ್ತಿ|പരുത്തി|कापूस|ਕਪਾਹ|பருத்தி|పత్తి/.test(t)) report.crop = "cotton";
+  }
 
-  const area = t.match(/(do|teen|paanch|paanch|char|chaar|das|aadha|[0-9]+(?:\.[0-9]+)?)\s+(acre|bigha|guntha|hectare)/i);
-  if (area) report.area_affected = normalizeArea(area[0]);
+  if (shouldUpdate("area_affected", correctionField)) {
+    const area = extractAreaFromText(transcript);
+    if (area) {
+      report.area_affected = area;
+      report.field_confirmations.area_affected = false;
+    }
+  }
 
-  const duration = t.match(/(teen|do|paanch|paanch|das|[0-9]+)\s+(hafte|weeks?|din|days?|mahine|month)/i);
-  if (duration) report.since_when = normalizeDuration(duration[0]);
+  if (shouldUpdate("since_when", correctionField)) {
+    const duration = extractDurationFromText(transcript);
+    if (duration) {
+      report.since_when = duration;
+      report.field_confirmations.since_when = false;
+    }
+  }
 
-  if (/peela|peele|yellow|पीला|पीले/.test(t)) {
+  if (shouldUpdate("sowing_date", correctionField) && /(sow|boya|बोया|बोई|बुवाई|वाया|বপন|વાવ|ಬಿತ್ತ|വിതച്ച|पेरणी|ਬੀਜ|விதை|విత్త)/i.test(t)
+      && /(ago|pehle|पहले|पूर्व|முன்|ముందు|ಹಿಂದೆ|আগে|પહેલાં)/i.test(t)) {
+    const age = extractDurationFromText(transcript);
+    if (age) {
+      report.sowing_age_days = age.days;
+      report.sowing_date_text = `${age.days} days ago`;
+    }
+  }
+
+  if (shouldUpdate("symptom", correctionField) && /yellow|peel|peela|peeli|pili|पीला|पीले|হলুদ|પીળા|ಹಳದಿ|മഞ്ഞ|पिवळी|ਪੀਲੇ|மஞ்சள்|పసుపు/i.test(t)) {
     report.symptom = "leaves yellowing";
     report.symptom_category = "widespread_yellowing";
   }
-  if (/wilting|wilts?|murr?zh|सूख|सड़/.test(t)) {
+  if (shouldUpdate("symptom", correctionField) && /wilt|murjha|murjhha|murjhe|मुरझा|ঝিমিয়ে|કરમાઈ|ಬಾಡಿ|വാടി|कोमेज|ਮੁਰਝਾ|வாடி|వాడి/i.test(t)) {
     report.symptom = "sudden wilting";
     report.symptom_category = "sudden_wilting";
   }
-  if (/swarm|insects|bugs|कीट|किताब/.test(t)) {
+  if (shouldUpdate("symptom", correctionField) && /swarm|insect|pest|locust|कीट|टिड्डी|कीड़े|कीड़ों|कीड़ा|keede|keeda|keeton|পোকা|পতঙ্গ|જીવાત|તીડ|ಕೀಟ|ಮಿಡತೆ|കീടം|വെട്ടുക്കിളി|कीड|टोळ|ਕੀੜੇ|ਟਿੱਡੀ|பூச்சி|வெட்டுக்கிளி|పురుగు|మిడత/i.test(t)) {
     report.symptom = "large insect swarm";
     report.symptom_category = "pest_swarm";
   }
+  inferGrowthStage(report);
 }
 
 export function requiredFollowup(report: Report, languageCode = "hi-IN") {
@@ -93,17 +155,21 @@ export function requiredFollowup(report: Report, languageCode = "hi-IN") {
   return null;
 }
 
-export async function processTranscript(sessionId: string, transcript: string, languageCode = "hi-IN") {
+export async function processTranscript(sessionId: string, transcript: string, languageCode = "hi-IN", correctionField?: string) {
   const report = sessions.get(sessionId) || newReport(sessionId);
   report.language = normalizeLanguageCode(languageCode);
   report.transcript = `${report.transcript ? `${report.transcript} ` : ""}${transcript}`.trim();
 
   try {
-    const extracted = await extractReport(transcript, report);
-    mergeMentioned(report, extracted);
+    const extracted = await extractReport(transcript, report, correctionField);
+    mergeMentioned(report, extracted, correctionField);
   } catch (error) {
-    // Deterministic extraction keeps the demo usable if Evon is unavailable.
+    console.error("Evon field extraction failed; using deterministic extraction.");
   }
-  deterministicExtraction(transcript, report);
+  deterministicExtraction(transcript, report, correctionField);
+  if (correctionField) {
+    report.field_confirmations[correctionField] = false;
+    if (correctionField === "growth_stage") report.growth_stage_inferred = false;
+  }
   return report;
 }

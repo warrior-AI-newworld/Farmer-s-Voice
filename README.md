@@ -1,6 +1,6 @@
 # Farmer's Voice
 
-Farmer's Voice is a mobile-first crop field report agent built for HackOdisha 6.0. A farmer holds a button, speaks in a supported Indian language or English code-mix, and receives a structured report, an officer escalation when appropriate, and PDF/JSON/share outputs.
+Farmer's Voice is a mobile-first crop field report agent built for HackOdisha 6.0. A farmer taps the microphone to start and stop recording, speaks in a supported Indian language or English code-mix, and receives a structured report, an officer escalation when appropriate, and PDF/JSON/share outputs.
 
 ## Architecture
 
@@ -11,7 +11,7 @@ Phone browser -> Express /api/process -> Gnani Prisma STT
                                       -> Gnani Timbre TTS
 ```
 
-The UI is plain HTML/JavaScript. The server uses TypeScript and Express, keeps sessions in memory, and stores finalized demo reports in `data/reports.json`.
+The UI is plain HTML/JavaScript. The server uses TypeScript and Express, keeps active sessions in memory, and reloads finalized reports from `data/reports.json` after restart.
 
 ## Run
 
@@ -23,7 +23,9 @@ The UI is plain HTML/JavaScript. The server uses TypeScript and Express, keeps s
 6. Open `http://localhost:3000`.
 7. Open `http://localhost:3000/officer` for the synthetic cluster view.
 
-The text-demo field can run the pipeline without a microphone. Audio use requires Gnani credentials.
+Text entry works without a microphone. Live extraction, escalation classification, speech recognition, and voice replies require a valid Gnani key. Voice recordings are converted to mono 16 kHz WAV and automatically stop after 25 seconds. Choose a language from the selector or use automatic Hindi/English detection.
+
+The server binds to loopback by default. For a public deployment, set `NODE_ENV=production`, bind behind HTTPS, and configure a random `APP_ACCESS_CODE` of at least 16 characters. The browser uses a short-lived HttpOnly session cookie; API routes are also rate-limited per client IP.
 
 ## Gnani APIs
 
@@ -37,7 +39,7 @@ The API key is read from `.env` and sent only by the server. Do not commit `.env
 
 ## Escalation
 
-Escalation uses deterministic multilingual rules, an Evon classification call, and an uncertainty rule. The three outputs are combined with OR; every report update, including corrections, reruns the engine.
+Escalation uses deterministic multilingual symptom-plus-scope rules, an Evon classification call, and an uncertainty rule. Evon failures are logged and fail safe to escalation. The report is evaluated using its full accumulated transcript, and once escalated it stays escalated across later turns.
 
 Starting signs:
 
@@ -67,15 +69,16 @@ The listed signs are conservative intake triggers, not diagnoses. The exact exte
 - Synthetic seed reports show a cluster alert on the officer page
 - Area/duration normalization with original phrases preserved
 - Mic level meter and repeat prompt for empty transcripts
-- Voice correction for area values
+- Field-specific voice or text corrections
+- Per-field confirmation for numeric and inferred values
+- Bundled SIL Open Font License Noto Sans Devanagari for Hindi PDFs
+- Officer contact action is enabled only with a configured, verified `PUBLIC_OFFICER_PHONE`
 
 ## Evaluation
 
-Run `npm run eval` for a deterministic text-case smoke test:
+Run `npm run eval` for deterministic multilingual escalation, native-script number extraction, and sticky-escalation regression checks:
 
-| Case set | Field accuracy | Escalation precision | Escalation recall |
-|---|---:|---:|---:|
-| `eval/cases.json` | See generated console table | See generated console table | See generated console table |
+The command reports area and duration accuracy alongside escalation precision and recall. It exits unsuccessfully if any regression case fails. Run `npm run eval:audio` to verify 16 kHz mono PCM WAV encoding and stereo downmixing.
 
 The full audio/noise harness is a stretch milestone and should be run with actual Timbre-generated test clips and a generated noise mix before the final judges' rehearsal.
 

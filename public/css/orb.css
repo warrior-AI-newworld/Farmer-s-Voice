@@ -30,6 +30,8 @@
 .mic-orb {
   position: relative;
   z-index: 2;
+  isolation: isolate;
+  overflow: hidden;
   width: 144px;
   height: 144px;
   border: 0;
@@ -46,6 +48,7 @@
 }
 
 .mic-orb:focus-visible { outline: 4px solid #f4bd52; outline-offset: 5px; }
+.mic-orb:disabled { opacity:.55; cursor:wait; }
 .mic-orb.listening {
   background: radial-gradient(circle at 35% 28%, #eac85a 0, #cc6d45 58%, #9a3f32 100%);
   transform: scale(1.08);
@@ -53,6 +56,14 @@
   box-shadow: 0 16px 38px rgba(154, 63, 50, .32);
 }
 .mic-orb.thinking {
+  background: #527a50;
+  animation: none;
+}
+.mic-orb.thinking::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -35%;
   background: conic-gradient(from 180deg, #8daa65, #f0b142, #4f7e58, #8daa65);
   animation: orb-spin 1.2s linear infinite;
 }
@@ -90,5 +101,5 @@
 @keyframes bar-dance { to { height:38px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .mic-orb, .mic-ripple, .sound-bars i { animation:none !important; transition:none; }
+  .mic-orb, .mic-orb.thinking::before, .mic-ripple, .sound-bars i { animation:none !important; transition:none; }
 }

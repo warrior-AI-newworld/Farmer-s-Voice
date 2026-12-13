@@ -1,14 +1,46 @@
 [
   {
     "category": "widespread_yellowing",
-    "patterns": ["whole field", "poora khet", "poora kheth", "poore khet", "sab jagah", "everywhere", "all plants", "entire plot", "pure khet", "pura khet"]
+    "symptoms": [
+      "yellow", "peela", "peeli", "peele", "pili", "ਪੀਲਾ", "yellowing", "पीला", "पीले", "पीली", "হলুদ", "પીળા", "પીળું", "ಹಳದಿ", "മഞ്ഞ", "மஞ்சளாக",
+      "पिवळे", "पिवळी", "ਪੀਲੇ", "மஞ்சள்", "పసుపు"
+    ],
+    "scope": [
+      "whole field", "whole farm", "entire field", "entire plot", "all plants", "all over",
+      "widespread", "everywhere", "poora khet", "poore khet", "pura khet", "sab jagah",
+      "पूरे खेत", "पूरे खेत में", "सारे खेत", "सभी पौधे", "सब पौधे", "हर जगह",
+      "পুরো মাঠ", "সব গাছ", "সর্বত্র", "આખા ખેતર", "બધા છોડ", "ಎಲ್ಲಾ ಹೊಲ", "ಎಲ್ಲಾ ಗಿಡ",
+      "മുഴുവൻ വയൽ", "മുഴുവൻ വയലിൽ", "എല്ലാ ചെടികൾ", "संपूर्ण शेत", "सर्व झाडे", "ਸਾਰਾ ਖੇਤ", "ਸਾਰੇ ਖੇਤ", "ਸਾਰੇ ਬੂਟੇ",
+      "முழு வயல்", "முழு வயலில்", "எல்லா செடிகள்", "మొత్తం పొలం", "అన్ని మొక్కలు"
+    ]
   },
   {
     "category": "sudden_wilting",
-    "patterns": ["sudden wilting", "suddenly wilt", "overnight", "achanak murjh", "achanak sukh", "sara plant"]
+    "symptoms": [
+      "wilt", "wilting", "wilted", "murjha", "murjhha", "murjhha gai", "murjha gaye", "murjhae", "मुरझा", "मुरझाए",
+      "ঝিমিয়ে", "કરમાઈ", "કુમળાઈ", "ಬಾಡಿ", "വാടി", "कोमेज", "ਮੁਰਝਾ", "வாடி", "వాడి"
+    ],
+    "scope": [
+      "suddenly", "sudden", "overnight", "all plants", "whole field", "whole crop", "entire crop", "poore khet", "sari fasal", "saari fasal",
+      "achanak", "achanak se", "रातोंरात", "अचानक", "अचानक से", "এক রাতেই", "হঠাৎ",
+      "અચાનક", "રાતોરાત", "ಹಠಾತ್", "ರಾತ್ರೋರಾತ್ರಿ", "പെട്ടെന്ന്", "ഒറ്റരാത്രികൊണ്ട്",
+      "अचानक", "एका रात्रीत", "ਅਚਾਨਕ", "ਰਾਤੋ-ਰਾਤ", "திடீரென", "ஒரே இரவில்",
+      "అకస్మాత్తుగా", "రాత్రికి రాత్రి"
+    ]
   },
   {
     "category": "pest_swarm",
-    "patterns": ["pest swarm", "insect swarm", "large numbers", "thousands of insects", "hazaron keet", "bahut sare keet", "keeton ka jhund"]
+    "symptoms": [
+      "insect", "pest", "locust", "grasshopper", "bug", "keede", "keeda", "keet", "कीट", "टिड्डी", "পোকা", "পতঙ্গ",
+      "જીવાત", "તીડ", "ಕೀಟ", "ಮಿಡತೆ", "കീടം", "വെട്ടുക്കിളി", "कीड", "टोळ", "ਕੀੜੇ",
+      "ਟਿੱਡੀ", "பூச்சி", "வெட்டுக்கிளி", "పురుగు", "మిడత"
+    ],
+    "scope": [
+      "swarm", "large numbers", "many insects", "hundreds", "thousands", "jhund", "jhुंड",
+      "का झुंड", "झुंड", "का झुंड", "की झुंड", "बहुत सारे", "हजारों", "poore khet",
+      "ঝাঁক", "অনেক পোকা", "ટોળું", "ઘણી જીવાત", "ಹಿಂಡು", "ಹಲವು ಕೀಟ", "കൂട്ടം",
+      "നിരവധി കീടങ്ങൾ", "थवा", "अनेक कीड", "ਝੁੰਡ", "ਬਹੁਤ ਸਾਰੇ ਕੀੜੇ", "கூட்டம்",
+      "பல பூச்சிகள்", "గుంపు", "చాలా పురుగులు", "whole field", "entire field", "all plants"
+    ]
   }
 ]

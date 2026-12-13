@@ -14,7 +14,8 @@
   </main>
   <script>
     let reports=[];
-    async function load(){reports=await (await fetch('/api/reports')).json();render();}
+    function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));}
+    async function load(){try{const response=await fetch('/api/reports');if(!response.ok)throw new Error();reports=await response.json();render();}catch{document.querySelector('#list').textContent='Report history is unavailable right now.';}}
     function render(){
       const query=document.querySelector('#search').value.toLowerCase();
       const filter=document.querySelector('#filter').value;
@@ -24,9 +25,9 @@
       }).sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
       document.querySelector('#list').innerHTML=filtered.map(r=>`
         <article class="bubble agent" style="max-width:100%;width:100%">
-          <span class="bubble-meta">${r.report_id}</span>
-          <strong>${r.crop||'Crop not specified'}</strong>
-          <span style="display:block;margin:5px 0;color:var(--muted)">${r.symptom||'No symptom captured'} · ${r.area_affected?.raw||'Area missing'}</span>
+          <span class="bubble-meta">${escapeHtml(r.report_id)}</span>
+          <strong>${escapeHtml(r.crop||'Crop not specified')}</strong>
+          <span style="display:block;margin:5px 0;color:var(--muted)">${escapeHtml(r.symptom||'No symptom captured')} · ${escapeHtml(r.area_affected?.raw||'Area missing')}</span>
           <span class="${r.escalate?'field-card confirm':'field-card filled'}" style="display:inline-block;min-height:0;padding:5px 8px">${r.escalate?'ESCALATE':'ROUTINE'}</span>
           <span style="float:right"><a class="chip" href="/api/reports/${encodeURIComponent(r.report_id)}/pdf">PDF</a> <a class="chip" href="/api/reports/${encodeURIComponent(r.report_id)}/json">JSON</a></span>
         </article>`).join('')||'<div class="bubble agent">No matching reports.</div>';

@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import fs from "node:fs";
+import path from "node:path";
 
 export function createPdf(report: any): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -10,11 +11,12 @@ export function createPdf(report: any): Promise<Buffer> {
     doc.on("error", reject);
 
     const candidateFonts = [
-      "C:\\Windows\\Fonts\\Nirmala.ttf",
+      path.resolve("public/fonts/NotoSansDevanagari.ttf"),
+      "C:\\Windows\\Fonts\\Nirmala.ttc",
       "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
       "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
     ];
-    const font = candidateFonts.find((path) => fs.existsSync(path));
+    const font = candidateFonts.find((fontPath) => fs.existsSync(fontPath));
     if (font) doc.registerFont("Indic", font).font("Indic");
     else doc.font("Helvetica");
 
@@ -23,15 +25,11 @@ export function createPdf(report: any): Promise<Buffer> {
     doc.text(`Created: ${report.created_at}`);
     doc.moveDown();
 
-    if (report.escalate) {
-      doc.fillColor("#ffffff").rect(48, doc.y, 499, 42).fill("#b91c1c");
-      doc.fillColor("#ffffff").fontSize(12).text("ESCALATE - Contact your local agriculture officer now.", 58, doc.y - 32);
-      doc.moveDown(2);
-    } else {
-      doc.fillColor("#ffffff").rect(48, doc.y, 499, 42).fill("#166534");
-      doc.fillColor("#ffffff").fontSize(12).text("ROUTINE - No outbreak escalation triggered.", 58, doc.y - 32);
-      doc.moveDown(2);
-    }
+    const bannerY = doc.y;
+    doc.fillColor("#ffffff").rect(48, bannerY, 499, 42).fill(report.escalate ? "#b91c1c" : "#166534");
+    doc.fillColor("#ffffff").fontSize(12)
+      .text(report.escalate ? "ESCALATE - Contact your local agriculture officer now." : "ROUTINE - No outbreak escalation triggered.", 58, bannerY + 13, { width:479 });
+    doc.y = bannerY + 56;
     doc.fillColor("#111111").fontSize(11);
     doc.text("Field summary");
     doc.moveDown(0.2);

@@ -1,7 +1,7 @@
 const BASE_URL = "https://api.vachana.ai";
 const SYSTEM_SAFETY = `You help an agricultural officer intake crop reports.
 Only log the symptoms and facts heard. Never name pesticides or medicines, never give doses or treatment advice, and never diagnose a disease.
-If asked for treatment, say that the local agriculture officer will advise. Return only valid JSON.`;
+If asked for treatment, say that the local agriculture officer will advise.`;
 
 async function chat(messages: Array<{ role: string; content: string }>, temperature = 0) {
   const key = process.env.GNANI_API_KEY;
@@ -30,13 +30,14 @@ async function chat(messages: Array<{ role: string; content: string }>, temperat
   return JSON.parse(String(content).replace(/^```json\s*/i, "").replace(/```$/i, "").trim());
 }
 
-export async function extractReport(transcript: string, current: any) {
+export async function extractReport(transcript: string, current: any, correctionField?: string) {
   return chat([
     { role: "system", content: `${SYSTEM_SAFETY}
-Update only fields mentioned in the transcript. Return JSON matching this shape:
+Return valid JSON only. Update only fields mentioned in the transcript. ${correctionField ? `This is a correction to "${correctionField}"; update only that field and leave every other field null.` : ""}
+Return JSON matching this shape:
 {"farmer":{"name":null,"village":null,"district":null},"crop":null,"sowing_date":null,"sowing_date_text":null,"growth_stage":null,"symptom":null,"symptom_category":null,"area_affected":{"value":null,"unit":null,"raw":null},"since_when":{"days":null,"raw":null},"language":"hi","field_confidence":{}}
 Use null for fields not mentioned. Convert area and durations only when clearly spoken; preserve the raw phrase.` },
-    { role: "user", content: `Current partial report:\n${JSON.stringify(current)}\n\nTranscript:\n${transcript}` }
+    { role: "user", content: `Current partial report:\n${JSON.stringify(current)}\n\n${correctionField ? `Only correct ${correctionField} from this utterance. ` : ""}Transcript:\n${transcript}` }
   ]);
 }
 
@@ -44,7 +45,8 @@ export async function classifyEscalation(transcript: string) {
   return chat([
     { role: "system", content: `${SYSTEM_SAFETY}
 Classify whether the report needs immediate contact with a local agriculture officer.
-Escalate for whole-plot widespread yellowing, sudden wilting, or a large pest swarm.
+Escalate only when a crop symptom and a scope/severity indicator are both present: widespread whole-field yellowing, sudden/widespread wilting, or a large pest/locust swarm.
+Rain, flooding, or an overnight weather event without crop symptoms is not an outbreak sign.
 Be conservative toward escalation. Return {"escalate":boolean,"category":string|null,"reason":string|null}.` },
     { role: "user", content: transcript }
   ]);

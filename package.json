@@ -6,7 +6,8 @@
   "scripts": {
     "start": "tsx server/index.ts",
     "dev": "tsx watch server/index.ts",
-    "eval": "tsx eval/run_eval.ts"
+    "eval": "tsx eval/run_eval.ts",
+    "eval:audio": "node eval/audio_wav.mjs"
   },
   "dependencies": {
     "dotenv": "^16.4.7",

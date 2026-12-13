@@ -25,20 +25,56 @@ const labels: Record<string, { crop: string; sowing: string; stage: string; symp
   "te-IN": { crop:"పంట", sowing:"విత్తిన తేదీ", stage:"పెరుగుదల దశ", symptom:"లక్షణాలు", area:"ప్రభావిత ప్రాంతం", since:"ఎప్పటి నుండి", missing:"సమాచారం మిగిలింది", value:"అందింది", confirm:"ఇది సరైనదేనా?" }
 };
 
+const localizedUnits: Record<string, { locale: string; acre: string; days: string; daysAgo: string; inferred: string; noInfo: string }> = {
+  "hi-IN": { locale:"hi-IN", acre:"एकड़", days:"दिन", daysAgo:"दिन पहले", inferred:"अनुमानित; कृपया पुष्टि करें", noInfo:"अभी तक फसल या लक्षण की जानकारी नहीं मिली है। कृपया फसल की समस्या बताएं।" },
+  "bn-IN": { locale:"bn-IN", acre:"একর", days:"দিন", daysAgo:"দিন আগে", inferred:"অনুমান করা হয়েছে; নিশ্চিত করুন", noInfo:"এখনও ফসল বা লক্ষণের তথ্য পাওয়া যায়নি। অনুগ্রহ করে ফসলের সমস্যাটি বলুন।" },
+  "en-IN": { locale:"en-IN", acre:"acres", days:"days", daysAgo:"days ago", inferred:"inferred; please confirm", noInfo:"I haven't received crop or symptom details yet. Please describe the crop problem." },
+  "gu-IN": { locale:"gu-IN", acre:"એકર", days:"દિવસ", daysAgo:"દિવસ પહેલાં", inferred:"અનુમાનિત; કૃપા કરીને ખાતરી કરો", noInfo:"હજી પાક અથવા લક્ષણની માહિતી મળી નથી. કૃપા કરીને પાકની સમસ્યા જણાવો." },
+  "kn-IN": { locale:"kn-IN", acre:"ಎಕರೆ", days:"ದಿನಗಳು", daysAgo:"ದಿನಗಳ ಹಿಂದೆ", inferred:"ಅಂದಾಜು; ದಯವಿಟ್ಟು ಖಚಿತಪಡಿಸಿ", noInfo:"ಬೆಳೆ ಅಥವಾ ಲಕ್ಷಣದ ಮಾಹಿತಿ ಇನ್ನೂ ಸಿಕ್ಕಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೆಳೆಯ ಸಮಸ್ಯೆಯನ್ನು ತಿಳಿಸಿ." },
+  "ml-IN": { locale:"ml-IN", acre:"ഏക്കർ", days:"ദിവസം", daysAgo:"ദിവസം മുമ്പ്", inferred:"അനുമാനിച്ചത്; ദയവായി സ്ഥിരീകരിക്കുക", noInfo:"വിളയുടെയോ ലക്ഷണങ്ങളുടെയോ വിവരം ലഭിച്ചിട്ടില്ല. ദയവായി വിളയുടെ പ്രശ്നം പറയുക." },
+  "mr-IN": { locale:"mr-IN", acre:"एकर", days:"दिवस", daysAgo:"दिवसांपूर्वी", inferred:"अंदाज; कृपया खात्री करा", noInfo:"पिकाची किंवा लक्षणांची माहिती अजून मिळाली नाही. कृपया पिकाची समस्या सांगा." },
+  "pa-IN": { locale:"pa-IN", acre:"ਏਕੜ", days:"ਦਿਨ", daysAgo:"ਦਿਨ ਪਹਿਲਾਂ", inferred:"ਅੰਦਾਜ਼ਾ; ਕਿਰਪਾ ਕਰਕੇ ਪੁਸ਼ਟੀ ਕਰੋ", noInfo:"ਫਸਲ ਜਾਂ ਲੱਛਣਾਂ ਦੀ ਜਾਣਕਾਰੀ ਅਜੇ ਨਹੀਂ ਮਿਲੀ। ਕਿਰਪਾ ਕਰਕੇ ਫਸਲ ਦੀ ਸਮੱਸਿਆ ਦੱਸੋ।" },
+  "ta-IN": { locale:"ta-IN", acre:"ஏக்கர்", days:"நாட்கள்", daysAgo:"நாட்களுக்கு முன்பு", inferred:"கணிக்கப்பட்டது; உறுதிப்படுத்தவும்", noInfo:"பயிர் அல்லது அறிகுறி விவரம் இன்னும் கிடைக்கவில்லை. பயிர் பிரச்சனையைச் சொல்லுங்கள்." },
+  "te-IN": { locale:"te-IN", acre:"ఎకరాలు", days:"రోజులు", daysAgo:"రోజుల క్రితం", inferred:"అంచనా; దయచేసి నిర్ధారించండి", noInfo:"పంట లేదా లక్షణాల వివరాలు ఇంకా అందలేదు. దయచేసి పంట సమస్యను చెప్పండి." }
+};
+
+const escalationMessages: Record<string, string> = {
+  "hi-IN": "कृपया अभी अपने स्थानीय कृषि अधिकारी से संपर्क करें।",
+  "bn-IN": "অনুগ্রহ করে এখনই আপনার স্থানীয় কৃষি কর্মকর্তার সঙ্গে যোগাযোগ করুন।",
+  "en-IN": "Please contact your local agriculture officer now.",
+  "gu-IN": "કૃપા કરીને હમણાં જ તમારા સ્થાનિક કૃષિ અધિકારીનો સંપર્ક કરો.",
+  "kn-IN": "ದಯವಿಟ್ಟು ಈಗಲೇ ನಿಮ್ಮ ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+  "ml-IN": "ദയവായി ഇപ്പോൾ തന്നെ നിങ്ങളുടെ പ്രാദേശിക കൃഷി ഉദ്യോഗസ്ഥനെ ബന്ധപ്പെടുക.",
+  "mr-IN": "कृपया आत्ताच आपल्या स्थानिक कृषी अधिकाऱ्यांशी संपर्क साधा.",
+  "pa-IN": "ਕਿਰਪਾ ਕਰਕੇ ਹੁਣੇ ਆਪਣੇ ਸਥਾਨਕ ਖੇਤੀਬਾੜੀ ਅਧਿਕਾਰੀ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।",
+  "ta-IN": "தயவுசெய்து இப்போதே உங்கள் உள்ளூர் வேளாண்மை அதிகாரியைத் தொடர்பு கொள்ளுங்கள்.",
+  "te-IN": "దయచేసి ఇప్పుడే మీ స్థానిక వ్యవసాయ అధికారిని సంప్రదించండి."
+};
+
+export function buildEscalationMessage(languageCode?: string) {
+  return escalationMessages[normalizeLanguageCode(languageCode)];
+}
+
 export function buildReadback(report: any, languageCode = "hi-IN") {
   const code = normalizeLanguageCode(languageCode);
   const l = labels[code];
+  const units = localizedUnits[code];
   if (!report.crop && !report.symptom && !report.area_affected) {
-    return code === "hi-IN"
-      ? "अब तक फसल या लक्षण की जानकारी नहीं मिली है। कृपया अपनी फसल की समस्या बताएं।"
-      : `Crop and symptom information is still missing. ${l.confirm}`;
+    return units.noInfo;
   }
-  const area = report.area_affected?.value != null ? `${report.area_affected.value} acres` : l.missing;
-  const since = report.since_when?.days != null ? `${report.since_when.days} days` : l.missing;
+  const formatNumber = (value: number) => new Intl.NumberFormat(units.locale, { maximumFractionDigits:2 }).format(value);
+  const area = report.area_affected?.value != null ? `${formatNumber(report.area_affected.value)} ${units.acre}` : l.missing;
+  const since = report.since_when?.days != null ? `${formatNumber(report.since_when.days)} ${units.days}` : l.missing;
+  const sowing = report.sowing_age_days != null
+    ? `${formatNumber(report.sowing_age_days)} ${units.daysAgo}`
+    : report.sowing_date_text || report.sowing_date || l.missing;
+  const stage = report.growth_stage_inferred
+    ? `${report.growth_stage} (${units.inferred})`
+    : report.growth_stage || l.missing;
   const parts = [
     `${l.crop}: ${report.crop || l.missing}`,
-    `${l.sowing}: ${report.sowing_date_text || report.sowing_date || l.missing}`,
-    `${l.stage}: ${report.growth_stage || l.missing}`,
+    `${l.sowing}: ${sowing}`,
+    `${l.stage}: ${stage}`,
     `${l.symptom}: ${report.symptom || l.missing}`,
     `${l.area}: ${area}`,
     `${l.since}: ${since}`
