@@ -1,0 +1,6 @@
+{
+  "acre": { "acres": 1 },
+  "hectare": { "acres": 2.47105 },
+  "bigha": { "acres": 0.625, "note": "Varies substantially by state" },
+  "guntha": { "acres": 0.025, "note": "Varies by region" }
+}

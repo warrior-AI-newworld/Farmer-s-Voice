@@ -1,0 +1,10 @@
+.assistant-float {position:fixed;right:18px;bottom:18px;z-index:40;width:58px;height:58px;border:0;border-radius:18px;background:linear-gradient(145deg,#315f46,#c69a45);color:white;font-size:24px;box-shadow:0 12px 28px rgba(47,76,55,.28);cursor:grab;touch-action:none;user-select:none}
+.assistant-float.dragging {cursor:grabbing;transform:scale(1.06)}
+.assistant-float:focus-visible {outline:4px solid #f4bd52;outline-offset:4px}
+.side-column.assistant-active .assistant-panel {outline:3px solid rgba(228,173,67,.32)}
+.assistant-panel {position:relative;height:calc(100vh - 104px);min-height:540px;border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.assistant-head {display:flex;align-items:center;gap:9px;padding:13px;border-bottom:1px solid var(--line)}.assistant-head strong{flex:1}.assistant-close{display:none;border:0;background:transparent;font-size:20px}
+.assistant-messages{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}.assistant-message{max-width:88%;border-radius:13px;padding:9px 11px;font-size:13px;line-height:1.42}.assistant-message.user{align-self:flex-end;background:var(--green);color:white}.assistant-message.bot{align-self:flex-start;background:var(--green-soft);border:1px solid var(--line)}
+.assistant-chips{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-top:1px solid var(--line)}.assistant-chips button{flex:none}
+.assistant-form{display:flex;gap:7px;padding:10px}.assistant-form input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:8px}.assistant-form button{width:46px;border:0;border-radius:10px;background:var(--green);color:white}
+@media(max-width:860px){.assistant-panel{position:fixed;z-index:45;right:0;bottom:0;width:min(92vw,380px);height:min(78vh,620px);min-height:0;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform 220ms ease}.assistant-panel.open{transform:translateY(0)}.assistant-close{display:block}.assistant-float{bottom:12px}}

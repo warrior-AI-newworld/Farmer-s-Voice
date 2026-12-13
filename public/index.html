@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Farmer's Voice</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/orb.css">
+  <link rel="stylesheet" href="/css/assistant.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">🌾</div>
+      <div><strong>Farmer's Voice</strong><small>Crop field assistant</small></div>
+    </div>
+    <div class="top-actions">
+      <span class="demo-chip">Demo: synthetic data</span>
+      <button class="icon-button" id="themeButton" aria-label="Toggle light and dark mode">◐</button>
+      <button class="icon-button" id="settingsButton" aria-label="Display settings">Aa</button>
+    </div>
+  </header>
+
+  <main class="app-grid">
+    <section class="main-column">
+      <div id="welcome" class="welcome">
+        <h1>Tell us what is happening in the field</h1>
+        <p>Speak naturally. We will listen, organize the details, and help you confirm them.</p>
+        <div class="steps">
+          <div class="step"><strong>1. Hold</strong><br>Describe the crop problem</div>
+          <div class="step"><strong>2. Confirm</strong><br>Check the six field details</div>
+          <div class="step"><strong>3. Share</strong><br>Download or share the report</div>
+        </div>
+        <div class="example-row">
+          <button class="chip example" data-text="gehun hai do acre teen hafte se patte peele hain poore khet mein">Try: yellow wheat field</button>
+          <button class="chip example" data-text="kapas mein achanak sari fasal murjhha gai hai">Try: sudden wilting</button>
+          <button class="chip example" data-text="hazaron keet poore khet mein hain">Try: pest swarm</button>
+        </div>
+      </div>
+
+      <button id="languageChip" class="language-chip" type="button" aria-label="Change language">
+        <span aria-hidden="true">●</span><span id="languageBadge">Voice: Auto detect</span>
+      </button>
+
+      <div id="conversation" class="conversation" aria-live="polite" aria-atomic="false">
+        <div class="bubble agent"><span class="bubble-meta">Agent · Ready</span>Press and hold to describe the crop problem.</div>
+      </div>
+
+      <div class="progress-row">
+        <strong id="progressText">0 of 6 details collected</strong>
+        <div class="progress-track" aria-label="Report completion"><span id="progressFill"></span></div>
+      </div>
+
+      <section class="report-card" aria-label="Live crop report">
+        <div class="report-head"><h2>Live field report</h2><span id="reportStatus">Ready</span></div>
+        <div id="fieldGrid" class="field-grid"></div>
+      </section>
+
+      <div id="escalation" class="alert-banner" role="alert" aria-live="assertive">
+        <div class="alert-copy"><strong>Contact your local agriculture officer now</strong><span>Keep the crop, area, timing and symptom details ready.</span></div>
+        <button class="contact-button" id="contactOfficerButton" type="button">Contact officer</button>
+      </div>
+
+      <div class="voice-dock">
+        <div class="mic-wrap">
+          <span class="mic-ripple"></span><span class="mic-ripple"></span><span class="mic-ripple"></span>
+          <button id="micOrb" class="mic-orb" type="button" aria-label="Hold to talk">
+            <span class="mic-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="8" y="3" width="8" height="12" rx="4"></rect>
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"></path>
+              </svg>
+              <span class="sound-bars"><i></i><i></i><i></i><i></i></span>
+            </span>
+            <span class="mic-label">Hold to talk</span>
+            <span class="mic-hint">tap to interrupt</span>
+          </button>
+        </div>
+      </div>
+      <div class="level-meter" aria-label="Microphone level"><span id="meterFill"></span></div>
+      <div id="noiseWarning" class="noise-message"></div>
+
+      <div class="quick-actions" id="quickActions">
+        <button class="chip suggestion" data-prompt="I need help describing the affected area.">Help with area</button>
+        <button class="chip suggestion" data-prompt="I need help describing the symptoms.">Help with symptoms</button>
+        <button class="chip suggestion" data-prompt="How do I correct a field?">How to correct</button>
+        <button class="chip" id="listenReport" type="button">Listen to report</button>
+        <button class="chip" id="confirmButton" type="button">Finalize report</button>
+      </div>
+
+      <div class="text-fallback">
+        <input id="textInput" aria-label="Type instead" placeholder="Type instead…">
+        <button id="sendText" type="button">Send</button>
+      </div>
+
+      <div id="downloads" class="downloads">
+        <strong>Report ready</strong>
+        <div class="download-actions" style="margin-top:10px">
+          <a id="pdfLink" class="action" target="_blank">PDF</a>
+          <a id="jsonLink" class="action" target="_blank">JSON</a>
+          <button id="shareButton" class="action" type="button">Share</button>
+        </div>
+        <button id="newReportButton" class="action" type="button" style="width:100%;margin-top:8px">Start new report</button>
+      </div>
+    </section>
+
+    <aside class="side-column" id="assistantSide">
+      <div id="assistantMount"></div>
+    </aside>
+  </main>
+
+  <button id="assistantFloat" class="assistant-float" type="button" aria-label="Open Farmer Assistant">✦</button>
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+[
+  {
+    "report_id": "FV-DEMO-001",
+    "created_at": "2026-12-12T10:00:00.000Z",
+    "language": "hi",
+    "farmer": { "name": null, "village": "Synthetic Rampur", "district": null },
+    "crop": "wheat",
+    "symptom": "yellowing across the whole plot",
+    "symptom_category": "widespread_yellowing",
+    "area_affected": { "value": 2, "unit": "acre", "raw": "do acre" },
+    "escalate": true,
+    "escalation_reasons": ["widespread_yellowing"],
+    "transcript": "Synthetic demo report"
+  },
+  {
+    "report_id": "FV-DEMO-002",
+    "created_at": "2026-12-11T10:00:00.000Z",
+    "language": "hi",
+    "farmer": { "name": null, "village": "Synthetic Rampur", "district": null },
+    "crop": "wheat",
+    "symptom": "yellow leaves over whole field",
+    "symptom_category": "widespread_yellowing",
+    "area_affected": { "value": 3, "unit": "acre", "raw": "teen acre" },
+    "escalate": true,
+    "escalation_reasons": ["widespread_yellowing"],
+    "transcript": "Synthetic demo report"
+  },
+  {
+    "report_id": "FV-DEMO-003",
+    "created_at": "2026-12-10T10:00:00.000Z",
+    "language": "hi",
+    "farmer": { "name": null, "village": "Synthetic Rampur", "district": null },
+    "crop": "rice",
+    "symptom": "sudden wilting overnight",
+    "symptom_category": "sudden_wilting",
+    "area_affected": { "value": 1, "unit": "acre", "raw": "one acre" },
+    "escalate": true,
+    "escalation_reasons": ["sudden_wilting"],
+    "transcript": "Synthetic demo report"
+  },
+  {
+    "report_id": "FV-DEMO-004",
+    "created_at": "2026-12-09T10:00:00.000Z",
+    "language": "hi",
+    "farmer": { "name": null, "village": "Synthetic Rampur", "district": null },
+    "crop": "rice",
+    "symptom": "yellow leaves all over the field",
+    "symptom_category": "widespread_yellowing",
+    "area_affected": { "value": 2, "unit": "acre", "raw": "do acre" },
+    "escalate": true,
+    "escalation_reasons": ["widespread_yellowing"],
+    "transcript": "Synthetic demo report"
+  }
+]

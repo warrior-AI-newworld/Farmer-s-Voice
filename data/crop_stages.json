@@ -1,0 +1,14 @@
+{
+  "wheat": [
+    { "days": 15, "stage": "germination" },
+    { "days": 35, "stage": "tillering" },
+    { "days": 65, "stage": "stem_extension" },
+    { "days": 100, "stage": "grain_filling" }
+  ],
+  "rice": [
+    { "days": 20, "stage": "seedling" },
+    { "days": 45, "stage": "tillering" },
+    { "days": 75, "stage": "panicle_initiation" },
+    { "days": 110, "stage": "grain_filling" }
+  ]
+}

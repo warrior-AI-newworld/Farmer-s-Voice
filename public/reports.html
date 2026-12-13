@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report History - Farmer's Voice</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar"><div class="brand"><div class="brand-mark">🌾</div><div><strong>Report History</strong><small>Demo synthetic reports</small></div></div><a class="icon-button" href="/" aria-label="Back" style="display:grid;place-items:center;text-decoration:none">←</a></header>
+  <main style="max-width:900px;margin:auto;padding:18px">
+    <div class="text-fallback"><input id="search" placeholder="Search crop, village or report ID"><select id="filter" style="min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text)"><option value="all">All</option><option value="escalated">Escalated</option><option value="routine">Routine</option></select></div>
+    <div id="list" class="conversation"></div>
+  </main>
+  <script>
+    let reports=[];
+    async function load(){reports=await (await fetch('/api/reports')).json();render();}
+    function render(){
+      const query=document.querySelector('#search').value.toLowerCase();
+      const filter=document.querySelector('#filter').value;
+      const filtered=reports.filter(r=>{
+        const hay=JSON.stringify(r).toLowerCase();
+        return hay.includes(query)&&(filter==='all'||(filter==='escalated'?r.escalate:!r.escalate));
+      }).sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+      document.querySelector('#list').innerHTML=filtered.map(r=>`
+        <article class="bubble agent" style="max-width:100%;width:100%">
+          <span class="bubble-meta">${r.report_id}</span>
+          <strong>${r.crop||'Crop not specified'}</strong>
+          <span style="display:block;margin:5px 0;color:var(--muted)">${r.symptom||'No symptom captured'} · ${r.area_affected?.raw||'Area missing'}</span>
+          <span class="${r.escalate?'field-card confirm':'field-card filled'}" style="display:inline-block;min-height:0;padding:5px 8px">${r.escalate?'ESCALATE':'ROUTINE'}</span>
+          <span style="float:right"><a class="chip" href="/api/reports/${encodeURIComponent(r.report_id)}/pdf">PDF</a> <a class="chip" href="/api/reports/${encodeURIComponent(r.report_id)}/json">JSON</a></span>
+        </article>`).join('')||'<div class="bubble agent">No matching reports.</div>';
+    }
+    document.querySelector('#search').addEventListener('input',render);
+    document.querySelector('#filter').addEventListener('change',render);
+    load();
+  </script>
+</body>
+</html>

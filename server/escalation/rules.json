@@ -1,0 +1,14 @@
+[
+  {
+    "category": "widespread_yellowing",
+    "patterns": ["whole field", "poora khet", "poora kheth", "poore khet", "sab jagah", "everywhere", "all plants", "entire plot", "pure khet", "pura khet"]
+  },
+  {
+    "category": "sudden_wilting",
+    "patterns": ["sudden wilting", "suddenly wilt", "overnight", "achanak murjh", "achanak sukh", "sara plant"]
+  },
+  {
+    "category": "pest_swarm",
+    "patterns": ["pest swarm", "insect swarm", "large numbers", "thousands of insects", "hazaron keet", "bahut sare keet", "keeton ka jhund"]
+  }
+]

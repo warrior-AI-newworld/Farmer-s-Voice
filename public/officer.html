@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Officer - Outbreak Cluster Radar</title>
+  <style>
+    body { margin:0; font-family:system-ui,sans-serif; background:#f1f5f9; }
+    header { background:#1e3a8a; color:white; padding:18px; }
+    main { max-width:900px; margin:auto; padding:18px; }
+    table { width:100%; border-collapse:collapse; background:white; }
+    th,td { text-align:left; padding:12px; border-bottom:1px solid #dbe4ec; }
+    .alert { color:#b91c1c; font-weight:800; }
+  </style>
+</head>
+<body>
+  <header><h1>Outbreak Cluster Radar</h1><p>Demo data is synthetic. Contact office-specific escalation details should be verified.</p></header>
+  <main>
+    <table>
+      <thead><tr><th>Village</th><th>Category</th><th>7-day reports</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+  <script>
+    fetch("/api/clusters").then(r => r.json()).then(rows => {
+      document.querySelector("#rows").innerHTML = rows.map(row =>
+        `<tr><td>${row.village}</td><td>${row.category}</td><td>${row.count}</td><td class="${row.alert ? "alert" : ""}">${row.alert ? "CLUSTER ALERT" : "Monitoring"}</td></tr>`
+      ).join("") || `<tr><td colspan="4">No recent flagged reports.</td></tr>`;
+    });
+  </script>
+</body>
+</html>

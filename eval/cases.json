@@ -1,0 +1,7 @@
+[
+  { "text": "gehun hai do acre teen hafte se patte peele hain poore khet mein", "crop": "wheat", "area": 2, "escalate": true, "category": "widespread_yellowing" },
+  { "text": "rice hai kuch plants par spots hain ek acre das din se", "crop": "rice", "area": 1, "escalate": false, "category": null },
+  { "text": "achanak sara kapas ka poda sukh gaya raat bhar mein", "crop": "cotton", "area": null, "escalate": true, "category": "sudden_wilting" },
+  { "text": "hazaron keet hain poore khet mein", "crop": null, "area": null, "escalate": true, "category": "pest_swarm" },
+  { "text": "nahi paanch acre", "crop": null, "area": null, "escalate": false, "category": null }
+]
